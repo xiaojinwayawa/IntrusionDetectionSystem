@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber File Monitor - 系统设置</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+    <!-- 背景 -->
+    <div class="cyber-bg">
+        <div class="grid-overlay"></div>
+        <div class="floating-particles">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <nav class="cyber-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">🔒</div>
+                <span class="logo-text">CYBER MONITOR</span>
+            </div>
+        </div>
+
+        <div class="sidebar-menu">
+            <a href="{{ url_for('dashboard') }}" class="menu-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>控制面板</span>
+            </a>
+            <a href="{{ url_for('events') }}" class="menu-item">
+                <i class="fas fa-list-alt"></i>
+                <span>事件日志</span>
+            </a>
+            <a href="{{ url_for('settings') }}" class="menu-item active">
+                <i class="fas fa-cog"></i>
+                <span>系统设置</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">👤</div>
+                <div class="user-details">
+                    <div class="username">{{ username }}</div>
+                    <div class="user-role">管理员</div>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>退出</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 顶部状态栏 -->
+        <header class="top-bar">
+            <div class="page-title">
+                <h1>系统设置</h1>
+                <div class="breadcrumb">首页 / 系统设置</div>
+            </div>
+        </header>
+
+        <!-- 设置面板 -->
+        <div class="settings-container">
+            <!-- 监控配置 -->
+            <div class="cyber-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-eye"></i> 监控配置</h2>
+                </div>
+                <div class="card-content">
+                    <form id="monitor-config-form">
+                        <div class="form-group">
+                            <label>监控目录</label>
+                            <textarea id="watch-dirs" class="cyber-textarea" placeholder="每行一个目录路径">{% for dir in config.get('watch_dirs', []) %}{{ dir }}
+{% endfor %}</textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>监控文件</label>
+                            <textarea id="watch-files" class="cyber-textarea" placeholder="每行一个文件路径">{% for file in config.get('watch_files', []) %}{{ file }}
+{% endfor %}</textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>排除模式</label>
+                            <textarea id="exclude-patterns" class="cyber-textarea" placeholder="每行一个正则表达式">{% for pattern in config.get('exclude_patterns', []) %}{{ pattern }}
+{% endfor %}</textarea>
+                        </div>
+                        
+                        <button type="submit" class="cyber-button">
+                            <i class="fas fa-save"></i>
+                            <span>保存配置</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 邮件配置 -->
+            <div class="cyber-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-envelope"></i> 邮件告警配置</h2>
+                </div>
+                <div class="card-content">
+                    <form id="email-config-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="email-enabled" {% if config.get('email', {}).get('enabled', False) %}checked{% endif %}>
+                                    启用邮件告警
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>SMTP服务器</label>
+                                <input type="text" id="smtp-server" class="cyber-input" value="{{ config.get('email', {}).get('smtp_server', '') }}" placeholder="smtp.qq.com">
+                            </div>
+                            <div class="form-group">
+                                <label>端口</label>
+                                <input type="number" id="smtp-port" class="cyber-input" value="{{ config.get('email', {}).get('port', 465) }}" placeholder="465">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>发送邮箱</label>
+                                <input type="email" id="email-user" class="cyber-input" value="{{ config.get('email', {}).get('user', '') }}" placeholder="your_email@qq.com">
+                            </div>
+                            <div class="form-group">
+                                <label>应用密码</label>
+                                <input type="password" id="email-password" class="cyber-input" value="{{ config.get('email', {}).get('password', '') }}" placeholder="应用密码">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>接收邮箱</label>
+                            <textarea id="email-receivers" class="cyber-textarea" placeholder="每行一个邮箱地址">{% for receiver in config.get('email', {}).get('receivers', []) %}{{ receiver }}
+{% endfor %}</textarea>
+                        </div>
+                        
+                        <button type="submit" class="cyber-button">
+                            <i class="fas fa-save"></i>
+                            <span>保存邮件配置</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 系统信息 -->
+            <div class="cyber-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-info-circle"></i> 系统信息</h2>
+                </div>
+                <div class="card-content">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">系统版本</div>
+                            <div class="info-value">v2.0.1</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Python版本</div>
+                            <div class="info-value">{{ sys.version }}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">运行时间</div>
+                            <div class="info-value" id="uptime">--</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">数据库状态</div>
+                            <div class="info-value status-ok">正常</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 危险操作 -->
+            <div class="cyber-card danger-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-exclamation-triangle"></i> 危险操作</h2>
+                </div>
+                <div class="card-content">
+                    <div class="danger-actions">
+                        <button id="clear-events" class="cyber-button danger">
+                            <i class="fas fa-trash"></i>
+                            <span>清空事件日志</span>
+                        </button>
+                        <button id="reset-config" class="cyber-button danger">
+                            <i class="fas fa-undo"></i>
+                            <span>重置配置</span>
+                        </button>
+                        <button id="export-logs" class="cyber-button">
+                            <i class="fas fa-download"></i>
+                            <span>导出日志</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 消息提示 -->
+    <div id="message-container" class="message-container"></div>
+
+    <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+</body>
+</html>

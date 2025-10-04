@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>入侵检测系统 - 控制面板</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+    <!-- 背景 -->
+    <div class="cyber-bg">
+        <div class="grid-overlay"></div>
+        <div class="floating-particles">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <nav class="cyber-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">🔒</div>
+                <span class="logo-text">入侵检测系统</span>
+            </div>
+        </div>
+
+        <div class="sidebar-menu">
+            <a href="{{ url_for('dashboard') }}" class="menu-item active">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>控制面板</span>
+            </a>
+            <a href="{{ url_for('events') }}" class="menu-item">
+                <i class="fas fa-list-alt"></i>
+                <span>事件日志</span>
+            </a>
+            <a href="{{ url_for('processes') }}" class="menu-item">
+                <i class="fas fa-microchip"></i>
+                <span>进程监控</span>
+            </a>
+            <a href="{{ url_for('settings') }}" class="menu-item">
+                <i class="fas fa-cog"></i>
+                <span>系统设置</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">👤</div>
+                <div class="user-details">
+                    <div class="username">{{ username }}</div>
+                    <div class="user-role">管理员</div>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>退出</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 顶部状态栏 -->
+        <header class="top-bar">
+            <div class="page-title">
+                <h1>系统控制面板</h1>
+                <div class="breadcrumb">首页 / 控制面板</div>
+            </div>
+            
+            <div class="system-status">
+                <div class="status-item">
+                    <div class="status-indicator {{ 'active' if system_status.monitor_active else 'inactive' }}"></div>
+                    <span>监控状态</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-indicator {{ 'active' if system_status.config_loaded else 'inactive' }}"></div>
+                    <span>配置加载</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-indicator {{ 'active' if system_status.db_connected else 'inactive' }}"></div>
+                    <span>数据库</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 控制面板 -->
+        <div class="dashboard-grid">
+            <!-- 系统控制 -->
+            <div class="cyber-card control-panel">
+                <div class="card-header">
+                    <h2><i class="fas fa-power-off"></i> 系统控制</h2>
+                </div>
+                <div class="card-content">
+                    <div class="control-buttons">
+                        <button id="start-monitor" class="cyber-button success">
+                            <i class="fas fa-play"></i>
+                            <span>启动监控</span>
+                        </button>
+                        <button id="stop-monitor" class="cyber-button danger">
+                            <i class="fas fa-stop"></i>
+                            <span>停止监控</span>
+                        </button>
+                    </div>
+                    <div class="monitor-status">
+                        <div class="status-text">监控状态: <span id="monitor-status">未启动</span></div>
+                        <div class="status-time">最后更新: <span id="last-update">--</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="cyber-card stats-panel">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-bar"></i> 统计信息</h2>
+                </div>
+                <div class="card-content">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-icon">📊</div>
+                            <div class="stat-value" id="total-events">--</div>
+                            <div class="stat-label">总事件数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon">📅</div>
+                            <div class="stat-value" id="today-events">--</div>
+                            <div class="stat-label">今日事件</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon">📁</div>
+                            <div class="stat-value" id="monitored-files">--</div>
+                            <div class="stat-label">监控文件</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon">⚠️</div>
+                            <div class="stat-value" id="alerts-sent">--</div>
+                            <div class="stat-label">发送告警</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 事件类型分布 -->
+            <div class="cyber-card events-panel">
+                <div class="card-header">
+                    <h2><i class="fas fa-pie-chart"></i> 事件类型</h2>
+                </div>
+                <div class="card-content">
+                    <div class="event-types" id="event-types">
+                        <div class="event-type">
+                            <div class="type-icon created">📁</div>
+                            <div class="type-info">
+                                <div class="type-name">文件创建</div>
+                                <div class="type-count" id="created-count">0</div>
+                            </div>
+                        </div>
+                        <div class="event-type">
+                            <div class="type-icon modified">📝</div>
+                            <div class="type-info">
+                                <div class="type-name">文件修改</div>
+                                <div class="type-count" id="modified-count">0</div>
+                            </div>
+                        </div>
+                        <div class="event-type">
+                            <div class="type-icon deleted">🗑️</div>
+                            <div class="type-info">
+                                <div class="type-name">文件删除</div>
+                                <div class="type-count" id="deleted-count">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近事件 -->
+            <div class="cyber-card recent-events">
+                <div class="card-header">
+                    <h2><i class="fas fa-history"></i> 最近事件</h2>
+                    <a href="{{ url_for('events') }}" class="view-all">查看全部</a>
+                </div>
+                <div class="card-content">
+                    <div class="events-list" id="recent-events-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 消息提示 -->
+    <div id="message-container" class="message-container"></div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

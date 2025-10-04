@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber File Monitor - 登录</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cyber-style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="login-body">
+    <!-- 背景动画 -->
+    <div class="cyber-bg">
+        <div class="grid-overlay"></div>
+        <div class="floating-particles">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+    </div>
+
+    <!-- 主登录容器 -->
+    <div class="login-container">
+        <div class="cyber-card">
+            <!-- 头部 -->
+            <div class="card-header">
+                <div class="logo">
+                    <div class="logo-icon">🔒</div>
+                    <h1 class="logo-text">CYBER MONITOR</h1>
+                </div>
+                <div class="subtitle">文件完整性监控系统</div>
+            </div>
+
+            <!-- 登录表单 -->
+            <form class="login-form" method="POST" action="{{ url_for('login') }}">
+                <div class="input-group">
+                    <div class="input-icon">👤</div>
+                    <input type="text" name="username" placeholder="用户名" required class="cyber-input">
+                    <div class="input-line"></div>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-icon">🔑</div>
+                    <input type="password" name="password" placeholder="密码" required class="cyber-input">
+                    <div class="input-line"></div>
+                </div>
+
+                <button type="submit" class="cyber-button">
+                    <span class="button-text">进入系统</span>
+                    <div class="button-glow"></div>
+                </button>
+            </form>
+
+            <!-- 系统信息 -->
+            <div class="system-info">
+                <div class="info-item">
+                    <span class="info-label">系统版本:</span>
+                    <span class="info-value">v2.0.1</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">安全等级:</span>
+                    <span class="info-value critical">CRITICAL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 状态指示器 -->
+        <div class="status-indicators">
+            <div class="status-item">
+                <div class="status-dot active"></div>
+                <span>系统在线</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot active"></div>
+                <span>数据库连接</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot active"></div>
+                <span>监控就绪</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="message-container">
+                {% for category, message in messages %}
+                    <div class="cyber-message {{ category }}">
+                        <div class="message-icon">
+                            {% if category == 'success' %}✅{% elif category == 'error' %}❌{% else %}ℹ️{% endif %}
+                        </div>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/cyber-effects.js') }}"></script>
+</body>
+</html>

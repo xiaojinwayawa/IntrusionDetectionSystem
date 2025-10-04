@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进程监控 - 入侵检测系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.8) !important;
+            border-bottom: 2px solid #00ff88;
+        }
+        
+        .navbar-brand {
+            color: #00ff88 !important;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff88;
+        }
+        
+        .nav-link {
+            color: #00ff88 !important;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: #ffffff !important;
+            text-shadow: 0 0 5px #00ff88;
+        }
+        
+        .card {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ff88;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+        
+        .card-header {
+            background: rgba(0, 255, 136, 0.1);
+            border-bottom: 1px solid #00ff88;
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .table {
+            color: #00ff88;
+        }
+        
+        .table th {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .table td {
+            border-color: #00ff88;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, #ff0000, #cc0000);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-danger:hover {
+            background: linear-gradient(45deg, #cc0000, #990000);
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+        
+        .badge {
+            font-size: 0.8em;
+        }
+        
+        .process-row:hover {
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-normal { background-color: #00ff88; }
+        .status-warning { background-color: #ffaa00; }
+        .status-danger { background-color: #ff0000; }
+        
+        .refresh-btn {
+            background: linear-gradient(45deg, #00ff88, #00cc66);
+            border: none;
+            color: #000;
+            font-weight: bold;
+        }
+        
+        .refresh-btn:hover {
+            background: linear-gradient(45deg, #00cc66, #009944);
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard">
+                <i class="fas fa-shield-alt"></i> 入侵检测系统
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">
+                    <i class="fas fa-tachometer-alt"></i> 控制面板
+                </a>
+                <a class="nav-link" href="/events">
+                    <i class="fas fa-list"></i> 事件日志
+                </a>
+                <a class="nav-link active" href="/processes">
+                    <i class="fas fa-microchip"></i> 进程监控
+                </a>
+                <a class="nav-link" href="/settings">
+                    <i class="fas fa-cog"></i> 设置
+                </a>
+                <a class="nav-link" href="/logout">
+                    <i class="fas fa-sign-out-alt"></i> 退出
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- 当前进程列表 -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-microchip"></i> 当前进程列表
+                        </h5>
+                        <button class="btn btn-sm refresh-btn" onclick="refreshProcesses()">
+                            <i class="fas fa-sync-alt"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>状态</th>
+                                        <th>PID</th>
+                                        <th>进程名</th>
+                                        <th>CPU%</th>
+                                        <th>内存%</th>
+                                        <th>启动时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="processTable">
+                                    <tr>
+                                        <td colspan="7" class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> 加载中...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 进程事件 -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-exclamation-triangle"></i> 进程事件
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="processEvents">
+                            <div class="text-center">
+                                <i class="fas fa-spinner fa-spin"></i> 加载中...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 终止进程确认模态框 -->
+    <div class="modal fade" id="killProcessModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: rgba(0, 0, 0, 0.9); border: 1px solid #00ff88;">
+                <div class="modal-header" style="border-bottom: 1px solid #00ff88;">
+                    <h5 class="modal-title" style="color: #00ff88;">
+                        <i class="fas fa-exclamation-triangle"></i> 确认终止进程
+                    </h5>
+                </div>
+                <div class="modal-body" style="color: #00ff88;">
+                    <p>您确定要终止进程 <strong id="killProcessName"></strong> (PID: <strong id="killProcessPid"></strong>) 吗？</p>
+                    <p class="text-warning">
+                        <i class="fas fa-warning"></i> 此操作不可撤销，请谨慎操作！
+                    </p>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #00ff88;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmKillProcess()">确认终止</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentKillPid = null;
+
+        // 页面加载时获取数据
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshProcesses();
+            refreshProcessEvents();
+            
+            // 每30秒自动刷新
+            setInterval(refreshProcesses, 30000);
+            setInterval(refreshProcessEvents, 30000);
+        });
+
+        // 刷新进程列表
+        function refreshProcesses() {
+            fetch('/api/processes/current')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateProcessTable(data.processes);
+                    } else {
+                        console.error('Failed to fetch processes:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching processes:', error);
+                });
+        }
+
+        // 更新进程表格
+        function updateProcessTable(processes) {
+            const tbody = document.getElementById('processTable');
+            tbody.innerHTML = '';
+
+            if (processes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">暂无进程数据</td></tr>';
+                return;
+            }
+
+            processes.forEach(process => {
+                const row = document.createElement('tr');
+                row.className = 'process-row';
+                
+                // 状态指示器
+                let statusClass = 'status-normal';
+                let statusText = '正常';
+                
+                if (process.cpu_percent > 80 || process.memory_percent > 80) {
+                    statusClass = 'status-danger';
+                    statusText = '异常';
+                } else if (process.cpu_percent > 50 || process.memory_percent > 50) {
+                    statusClass = 'status-warning';
+                    statusText = '警告';
+                }
+
+                row.innerHTML = `
+                    <td>
+                        <span class="status-indicator ${statusClass}"></span>
+                        ${statusText}
+                    </td>
+                    <td>${process.pid}</td>
+                    <td title="${process.cmdline}">${process.name}</td>
+                    <td>
+                        <span class="badge ${process.cpu_percent > 80 ? 'bg-danger' : process.cpu_percent > 50 ? 'bg-warning' : 'bg-success'}">
+                            ${process.cpu_percent}%
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge ${process.memory_percent > 80 ? 'bg-danger' : process.memory_percent > 50 ? 'bg-warning' : 'bg-success'}">
+                            ${process.memory_percent}%
+                        </span>
+                    </td>
+                    <td>${process.create_time}</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="showKillModal(${process.pid}, '${process.name}')">
+                            <i class="fas fa-times"></i> 终止
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // 刷新进程事件
+        function refreshProcessEvents() {
+            fetch('/api/processes/events')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateProcessEvents(data.events);
+                    } else {
+                        console.error('Failed to fetch process events:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching process events:', error);
+                });
+        }
+
+        // 更新进程事件
+        function updateProcessEvents(events) {
+            const container = document.getElementById('processEvents');
+            
+            if (events.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted">暂无进程事件</div>';
+                return;
+            }
+
+            let html = '';
+            events.slice(0, 10).forEach(event => {
+                let eventClass = 'text-success';
+                let eventIcon = 'fas fa-check-circle';
+                
+                if (event.event_type.includes('suspicious') || event.event_type.includes('blacklist')) {
+                    eventClass = 'text-danger';
+                    eventIcon = 'fas fa-exclamation-triangle';
+                } else if (event.event_type.includes('high_')) {
+                    eventClass = 'text-warning';
+                    eventIcon = 'fas fa-exclamation-circle';
+                }
+
+                html += `
+                    <div class="mb-2 p-2" style="border-left: 3px solid #00ff88; background: rgba(0, 255, 136, 0.1);">
+                        <div class="d-flex justify-content-between">
+                            <span class="${eventClass}">
+                                <i class="${eventIcon}"></i> ${event.event_type}
+                            </span>
+                            <small class="text-muted">${event.detected_at}</small>
+                        </div>
+                        <div class="small">
+                            <strong>${event.process_name}</strong> (PID: ${event.pid})
+                        </div>
+                        ${event.cmdline ? `<div class="small text-muted" style="word-break: break-all;">${event.cmdline}</div>` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // 显示终止进程模态框
+        function showKillModal(pid, name) {
+            currentKillPid = pid;
+            document.getElementById('killProcessPid').textContent = pid;
+            document.getElementById('killProcessName').textContent = name;
+            
+            const modal = new bootstrap.Modal(document.getElementById('killProcessModal'));
+            modal.show();
+        }
+
+        // 确认终止进程
+        function confirmKillProcess() {
+            if (!currentKillPid) return;
+
+            fetch('/api/processes/kill', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ pid: currentKillPid })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('进程终止成功！');
+                    refreshProcesses();
+                } else {
+                    alert('终止进程失败: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error killing process:', error);
+                alert('终止进程时发生错误');
+            })
+            .finally(() => {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('killProcessModal'));
+                modal.hide();
+                currentKillPid = null;
+            });
+        }
+    </script>
+</body>
+</html>
